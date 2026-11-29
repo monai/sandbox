@@ -95,6 +95,8 @@ ENV PATH="${NPM_CONFIG_PREFIX}/bin:/home/agent/.local/bin:$PATH" \
     LESS=-R \
     DISABLE_AUTOUPDATER=1
 
+COPY rootfs/etc/tmux.conf /etc/tmux.conf
+
 FROM slim-root AS full-root
 
 ARG DEBIAN_FRONTEND=noninteractive
