@@ -5,12 +5,57 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 FROM debian:trixie-slim AS base
 
 ARG DEBIAN_FRONTEND=noninteractive
+ARG AGENT_UID=1000
+ARG AGENT_GID=1000
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY rootfs/usr/share/keyrings/ /usr/share/keyrings/
-COPY rootfs/etc/apt/ /etc/apt/
+COPY rootfs/usr/share/keyrings/docker.asc \
+    rootfs/usr/share/keyrings/rex-archive-keyring.gpg \
+    /usr/share/keyrings/
+COPY rootfs/etc/apt/sources.list.d/docker.sources \
+    rootfs/etc/apt/sources.list.d/rex.sources \
+    /etc/apt/sources.list.d/
+COPY rootfs/etc/apt/preferences.d/rex /etc/apt/preferences.d/
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    docker-ce \
+    docker-ce-cli \
+    iproute2 \
+    openssh-client \
+    openssh-server \
+    procps \
+    rex \
+    sudo \
+    tmux \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
+
+RUN groupadd --gid "$AGENT_GID" agent \
+    && useradd --uid "$AGENT_UID" --gid "$AGENT_GID" --groups docker --create-home --shell /bin/bash agent \
+    && mkdir -p /workspace \
+    && chown agent:agent /workspace \
+    && echo "agent ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/agent \
+    && chmod 0440 /etc/sudoers.d/agent
+
+COPY rootfs/etc/tmux.conf /etc/tmux.conf
+COPY rootfs/usr/local/ /usr/local/
+
+FROM base AS docker-vm
+EXPOSE 22
+USER agent
+WORKDIR /workspace
+ENTRYPOINT ["/usr/local/bin/sandbox-entrypoint"]
+CMD ["sleep", "infinity"]
+
+FROM base AS dev
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+COPY rootfs/usr/share/keyrings/nodesource.asc /usr/share/keyrings/
+COPY rootfs/etc/apt/sources.list.d/nodesource.sources /etc/apt/sources.list.d/
+COPY rootfs/etc/apt/preferences.d/nodejs /etc/apt/preferences.d/
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
@@ -21,11 +66,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     less \
     locales \
     nodejs \
-    openssh-client \
-    procps \
     python-is-python3 \
     python3 \
-    rex \
     ripgrep \
     unzip \
     xz-utils \
@@ -37,11 +79,9 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 
 ENV LANG=en_US.UTF-8
 
-FROM base AS slim-root
+FROM dev AS slim-root
 
 ARG DEBIAN_FRONTEND=noninteractive
-ARG AGENT_UID=1000
-ARG AGENT_GID=1000
 ARG CLAUDE_CODE_VERSION=2.1.336
 ARG CODEX_VERSION=0.174.0
 ARG PI_CODING_AGENT_VERSION=1.8.0
@@ -50,36 +90,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     apparmor \
     bash-completion \
     bind9-dnsutils \
-    docker-ce \
-    docker-ce-cli \
     file \
-    iproute2 \
     iputils-ping \
     lsof \
     make \
     netcat-openbsd \
-    openssh-server \
     patch \
     rsync \
     shellcheck \
     shfmt \
     socat \
     strace \
-    sudo \
     time \
-    tmux \
     vim \
     xxd \
     zip \
-    && rm -rf /var/lib/apt/lists/* \
-    && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
+    && rm -rf /var/lib/apt/lists/*
 
-RUN groupadd --gid "$AGENT_GID" agent \
-    && useradd --uid "$AGENT_UID" --gid "$AGENT_GID" --groups docker --create-home --shell /bin/bash agent \
-    && mkdir -p /opt/npm /workspace \
-    && chown -R agent:agent /opt/npm /workspace \
-    && echo "agent ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/agent \
-    && chmod 0440 /etc/sudoers.d/agent
+RUN mkdir -p /opt/npm && chown agent:agent /opt/npm
 
 ENV NPM_CONFIG_PREFIX=/opt/npm
 
@@ -95,7 +123,7 @@ ENV PATH="${NPM_CONFIG_PREFIX}/bin:/home/agent/.local/bin:$PATH" \
     LESS=-R \
     DISABLE_AUTOUPDATER=1
 
-COPY rootfs/etc/tmux.conf /etc/tmux.conf
+COPY rootfs/etc/docker/ /etc/docker/
 
 FROM slim-root AS full-root
 
@@ -112,16 +140,12 @@ RUN sed -i 's/^CHROMIUM_FLAGS=""/CHROMIUM_FLAGS="--no-sandbox"/' /usr/bin/chromi
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 FROM slim-root AS slim
-COPY rootfs/etc/docker/ /etc/docker/
-COPY rootfs/usr/local/ /usr/local/
 USER agent
 WORKDIR /workspace
 ENTRYPOINT ["/usr/local/bin/sandbox-entrypoint"]
 CMD ["bash"]
 
 FROM full-root AS full
-COPY rootfs/etc/docker/ /etc/docker/
-COPY rootfs/usr/local/ /usr/local/
 USER agent
 WORKDIR /workspace
 ENTRYPOINT ["/usr/local/bin/sandbox-entrypoint"]

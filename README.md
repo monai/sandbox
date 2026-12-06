@@ -4,7 +4,10 @@ Debian `trixie-slim` coding-agent container.
 
 ## Build
 
-Images: `base` (core tools, root, no agents) → `slim` (agent user, agents, tmux, vim) → `full` (chromium, compilers, debug tools).
+`base` contains Rex, tmux, SSH, Docker, and basic system tools. `docker-vm` runs
+that runtime with the shared entrypoint. `dev` builds on `base` with
+development tools and defaults to root. `slim` adds coding agents and
+Vim. `full` adds Chromium and compilers.
 
 ```sh
 docker buildx bake            # all
@@ -35,3 +38,38 @@ rex -S ssh://agent@127.0.0.1:2222 ls
 
 For a VM, use its address and SSH port (default 22). Preserve
 `/etc/ssh/ssh_host_ed25519_key` to keep the same host identity across launches.
+
+## Docker context VM
+
+`docker buildx bake docker-vm` builds `sandbox:docker-vm`, a minimal image with
+Docker Engine, the Docker CLI, Rex, SSH, and basic process and network tools.
+Mount persistent storage at `/storage` in the guest. The shared entrypoint
+starts Docker when `/storage` is mounted and stores Docker and containerd data
+under `/storage/docker` and `/storage/containerd`. Forward SSH to guest port 22
+and provide an SSH public key file at
+`/run/sandbox/authorized_keys` that is readable by `agent`.
+
+For example, to run the image as a privileged container **inside a dedicated
+Linux VM** with Docker already installed, run this on the VM:
+
+```sh
+docker run -d --name docker-vm --privileged -p 2222:22 \
+  --mount "type=bind,src=$HOME/authorized_keys,dst=/run/sandbox/authorized_keys,readonly" \
+  --mount type=volume,src=docker-vm-storage,dst=/storage \
+  sandbox:docker-vm
+```
+
+From your workstation, use the same SSH address for both clients:
+
+```sh
+docker context create rex-vm --docker 'host=ssh://agent@vm-host:2222'
+docker --context rex-vm ps
+rex -S ssh://agent@vm-host:2222 new inspect
+rex -S ssh://agent@vm-host:2222 run -s inspect --keep-open -- docker ps
+rex -S ssh://agent@vm-host:2222 run -s inspect --keep-open -- ps aux
+```
+
+Both Docker commands use the guest's Docker socket. Access through `agent`
+grants root-level control of the guest. To preserve SSH host identity when
+replacing the image, provide the same private host key at
+`/etc/ssh/ssh_host_ed25519_key`.

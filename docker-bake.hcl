@@ -3,13 +3,25 @@ variable "REGISTRY" {
 }
 
 group "default" {
-  targets = ["base", "slim", "full"]
+  targets = ["base", "dev", "slim", "full", "docker-vm"]
+}
+
+target "docker-vm" {
+  context = "."
+  target  = "docker-vm"
+  tags    = ["${REGISTRY}:docker-vm"]
 }
 
 target "base" {
   context = "."
   target  = "base"
   tags    = ["${REGISTRY}:base"]
+}
+
+target "dev" {
+  context = "."
+  target  = "dev"
+  tags    = ["${REGISTRY}:dev"]
 }
 
 target "slim" {
