@@ -39,8 +39,9 @@ RUN groupadd --gid "$AGENT_GID" agent \
     && echo "agent ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/agent \
     && chmod 0440 /etc/sudoers.d/agent
 
-COPY rootfs/etc/tmux.conf /etc/tmux.conf
+COPY rootfs/etc/docker/ /etc/docker/
 COPY rootfs/usr/local/ /usr/local/
+COPY rootfs/etc/tmux.conf /etc/tmux.conf
 
 FROM base AS docker-vm
 EXPOSE 22
@@ -122,8 +123,6 @@ ENV PATH="${NPM_CONFIG_PREFIX}/bin:/home/agent/.local/bin:$PATH" \
     COLORTERM=truecolor \
     LESS=-R \
     DISABLE_AUTOUPDATER=1
-
-COPY rootfs/etc/docker/ /etc/docker/
 
 FROM slim-root AS full-root
 
