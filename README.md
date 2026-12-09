@@ -4,7 +4,7 @@ Debian `trixie-slim` coding-agent container.
 
 ## Build
 
-`base` contains Rex, tmux, SSH, Docker, and basic system tools. The internal
+`base` contains Rex, tmux, SSH, Docker with Compose, and basic system tools. The internal
 `dev` stage adds shared development tools. `slim` adds coding agents and
 Vim. `full` adds Chromium and compilers. The three image targets share the
 sandbox entrypoint, run as `agent`, and default to `sleep infinity`.

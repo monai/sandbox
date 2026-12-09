@@ -22,6 +22,7 @@ COPY rootfs/etc/apt/preferences.d/rex /etc/apt/preferences.d/
 RUN apt-get update && apt-get install -y --no-install-recommends \
     docker-ce \
     docker-ce-cli \
+    docker-compose-plugin \
     iproute2 \
     openssh-client \
     openssh-server \
