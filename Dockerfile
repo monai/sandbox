@@ -43,7 +43,6 @@ COPY rootfs/etc/docker/ /etc/docker/
 COPY rootfs/usr/local/ /usr/local/
 COPY rootfs/etc/tmux.conf /etc/tmux.conf
 
-FROM base AS docker-vm
 EXPOSE 22
 USER agent
 WORKDIR /workspace
@@ -51,6 +50,8 @@ ENTRYPOINT ["/usr/local/bin/sandbox-entrypoint"]
 CMD ["sleep", "infinity"]
 
 FROM base AS dev
+
+USER root
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -140,12 +141,6 @@ ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 FROM slim-root AS slim
 USER agent
-WORKDIR /workspace
-ENTRYPOINT ["/usr/local/bin/sandbox-entrypoint"]
-CMD ["bash"]
 
 FROM full-root AS full
 USER agent
-WORKDIR /workspace
-ENTRYPOINT ["/usr/local/bin/sandbox-entrypoint"]
-CMD ["bash"]

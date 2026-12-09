@@ -4,10 +4,10 @@ Debian `trixie-slim` coding-agent container.
 
 ## Build
 
-`base` contains Rex, tmux, SSH, Docker, and basic system tools. `docker-vm` runs
-that runtime with the shared entrypoint. `dev` builds on `base` with
-development tools and defaults to root. `slim` adds coding agents and
-Vim. `full` adds Chromium and compilers.
+`base` contains Rex, tmux, SSH, Docker, and basic system tools. The internal
+`dev` stage adds shared development tools. `slim` adds coding agents and
+Vim. `full` adds Chromium and compilers. The three image targets share the
+sandbox entrypoint, run as `agent`, and default to `sleep infinity`.
 
 ```sh
 docker buildx bake            # all
@@ -17,11 +17,11 @@ docker buildx bake slim   # one
 ## Run
 
 ```sh
-docker run --rm -it -v "$PWD:/workspace" sandbox:slim
+docker run --rm -it -v "$PWD:/workspace" sandbox:slim bash
 ```
 
 ```sh
-docker run --rm -it -e TERM_PROGRAM=$TERM_PROGRAM -v agent-home:/home/agent -v "$PWD:/workspace" sandbox:slim
+docker run --rm -it -e TERM_PROGRAM=$TERM_PROGRAM -v agent-home:/home/agent -v "$PWD:/workspace" sandbox:slim bash
 ```
 
 ## Rex over SSH
@@ -41,13 +41,12 @@ For a VM, use its address and SSH port (default 22). Preserve
 
 ## Docker context VM
 
-`docker buildx bake docker-vm` builds `sandbox:docker-vm`, a minimal image with
-Docker Engine, the Docker CLI, Rex, SSH, and basic process and network tools.
-Mount persistent storage at `/storage` in the guest. The shared entrypoint
-starts Docker when `/storage` is mounted and stores Docker and containerd data
-under `/storage/docker` and `/storage/containerd`. Forward SSH to guest port 22
-and provide an SSH public key file at
-`/run/sandbox/ssh/authorized_keys` that is readable by `agent`.
+Use `sandbox:base`, `sandbox:slim`, or `sandbox:full` for a remote Docker
+context. The shared entrypoint starts Docker when `/storage` is mounted and
+stores Docker and containerd data under `/storage/docker` and
+`/storage/containerd`. It starts SSH when a public key file readable by
+`agent` is mounted at `/run/sandbox/ssh/authorized_keys`. Forward SSH to
+guest port 22.
 
 For example, to run the image as a privileged container **inside a dedicated
 Linux VM** with Docker already installed, run this on the VM:
@@ -56,7 +55,7 @@ Linux VM** with Docker already installed, run this on the VM:
 docker run -d --name docker-vm --privileged -p 2222:22 \
   --mount "type=bind,src=$HOME/authorized_keys,dst=/run/sandbox/ssh/authorized_keys,readonly" \
   --mount type=volume,src=docker-vm-storage,dst=/storage \
-  sandbox:docker-vm
+  sandbox:base
 ```
 
 From your workstation, use the same SSH address for both clients:
