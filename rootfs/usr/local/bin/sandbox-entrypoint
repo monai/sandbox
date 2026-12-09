@@ -11,7 +11,7 @@ fi
 
 rex server start >/dev/null || echo "sandbox-entrypoint: rex server failed to start" >&2
 
-if [ -f /run/sandbox/authorized_keys ]; then
+if [ -f /run/sandbox/ssh/authorized_keys ]; then
   sudo /usr/local/sbin/start-sshd
 fi
 
