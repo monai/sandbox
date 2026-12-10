@@ -20,6 +20,7 @@ COPY rootfs/etc/apt/sources.list.d/docker.sources \
 COPY rootfs/etc/apt/preferences.d/rex /etc/apt/preferences.d/
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    docker-buildx-plugin \
     docker-ce \
     docker-ce-cli \
     docker-compose-plugin \
