@@ -35,14 +35,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN groupadd --gid "$AGENT_GID" agent \
     && useradd --uid "$AGENT_UID" --gid "$AGENT_GID" --groups docker --create-home --shell /bin/bash agent \
+    && install -d -o agent -g agent /home/agent/.local /home/agent/.local/bin \
     && mkdir -p /workspace \
     && chown agent:agent /workspace \
     && echo "agent ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/agent \
     && chmod 0440 /etc/sudoers.d/agent
 
 COPY rootfs/etc/docker/ /etc/docker/
-COPY rootfs/usr/local/ /usr/local/
+COPY rootfs/etc/profile.d/ /etc/profile.d/
 COPY rootfs/etc/tmux.conf /etc/tmux.conf
+COPY rootfs/usr/local/ /usr/local/
 
 EXPOSE 22
 USER agent

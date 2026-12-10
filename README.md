@@ -17,11 +17,11 @@ docker buildx bake slim   # one
 ## Run
 
 ```sh
-docker run --rm -it -v "$PWD:/workspace" sandbox:slim bash
+docker run --rm -it -v "$PWD:/workspace" sandbox:slim bash -l
 ```
 
 ```sh
-docker run --rm -it -e TERM_PROGRAM=$TERM_PROGRAM -v agent-home:/home/agent -v "$PWD:/workspace" sandbox:slim bash
+docker run --rm -it -e TERM_PROGRAM=$TERM_PROGRAM -v agent-home:/home/agent -v "$PWD:/workspace" sandbox:slim bash -l
 ```
 
 ## Rex over SSH
