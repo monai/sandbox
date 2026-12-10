@@ -1,4 +1,4 @@
-ARG UV_VERSION=0.13.12
+ARG UV_VERSION=0.13.13
 
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
@@ -87,9 +87,9 @@ ENV LANG=en_US.UTF-8
 FROM dev AS slim-root
 
 ARG DEBIAN_FRONTEND=noninteractive
-ARG CLAUDE_CODE_VERSION=2.1.336
-ARG CODEX_VERSION=0.174.0
-ARG PI_CODING_AGENT_VERSION=1.8.0
+ARG CLAUDE_CODE_VERSION=2.1.337
+ARG CODEX_VERSION=0.175.0
+ARG PI_CODING_AGENT_VERSION=1.9.0
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     apparmor \
