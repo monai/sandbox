@@ -59,8 +59,12 @@ USER root
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-COPY rootfs/usr/share/keyrings/nodesource.asc /usr/share/keyrings/
-COPY rootfs/etc/apt/sources.list.d/nodesource.sources /etc/apt/sources.list.d/
+COPY rootfs/usr/share/keyrings/githubcli.asc \
+    rootfs/usr/share/keyrings/nodesource.asc \
+    /usr/share/keyrings/
+COPY rootfs/etc/apt/sources.list.d/github-cli.sources \
+    rootfs/etc/apt/sources.list.d/nodesource.sources \
+    /etc/apt/sources.list.d/
 COPY rootfs/etc/apt/preferences.d/nodejs /etc/apt/preferences.d/
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
