@@ -94,7 +94,7 @@ FROM dev AS slim-root
 ARG DEBIAN_FRONTEND=noninteractive
 ARG CLAUDE_CODE_VERSION=2.1.358
 ARG CODEX_VERSION=0.180.0
-ARG PI_CODING_AGENT_VERSION=1.11.0
+ARG PI_CODING_AGENT_VERSION=1.12.0
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     apparmor \
